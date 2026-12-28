@@ -1,0 +1,63 @@
+version: 1
+privacy:
+  local_only: true
+  mask_pii_before_persist: true
+
+notifiers:
+  slack_webhook: "${ATALAIA_SLACK_WEBHOOK}"
+
+rules:
+  - id: retry-storm
+    detector: tool_retry_loop
+    params: { max_retries: 3, window_seconds: 60 }
+    severity: warn
+    action: flag
+
+  - id: custo-anomalo
+    detector: cost_zscore
+    params: { threshold: 3.0, window_hours: 24 }
+    severity: critical
+    action: throttle
+
+  - id: loop-infinito
+    detector: step_count_exceeded
+    params: { max_steps: 15 }
+    severity: critical
+    action: kill
+
+  - id: vazamento-lgpd
+    detector: pii_pattern
+    params: { patterns: [cpf, cnpj, cep, credit_card] }
+    mask_before_persist: true
+    severity: critical
+    action: require_human
+
+  - id: latencia-alta
+    detector: latency_p95
+    params: { max_ms: 4000 }
+    severity: warn
+    action: flag
+
+  - id: falha-tool
+    detector: tool_error_rate
+    params: { max_rate: 0.2, min_calls: 5 }
+    severity: critical
+    action: flag
+
+  - id: ratio-tokens
+    detector: token_ratio_anomaly
+    params: { max_output_input_ratio: 5.0 }
+    severity: warn
+    action: flag
+
+  - id: schema-quebrado
+    detector: schema_violation
+    params: { required_keys: [status, answer] }
+    severity: critical
+    action: flag
+
+  - id: drift-tools
+    detector: drift_distribuicao_tools
+    params: { max_tvd: 0.35 }
+    severity: warn
+    action: flag
